@@ -1,135 +1,121 @@
-# Courtyard stall planner — Next.js port
+<div align="center">
 
-The single-file planner, split into typed modules for a Next.js App Router project.
-Behaviour is identical: the geometry, numbering, auto-arrange and link encoding were
-re-tested after the port and produce the same results (36 seeded tables, C01–C14 in
-the courtyard, H01–H22 down the hallway, 86.9 m² footprint).
+# 🏛️ Sallyan House — 3D Courtyard Stall Planner
 
-## Run locally
+**Plan, arrange and share market stalls for the Sallyan House courtyard and hallway — in 2D and real-time 3D.**
+
+[![Next.js](https://img.shields.io/badge/Next.js-15-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org)
+[![React](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![Three.js](https://img.shields.io/badge/Three.js-r171-049EF4?style=for-the-badge&logo=threedotjs&logoColor=white)](https://threejs.org)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Atlas-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com/atlas)
+[![Vercel](https://img.shields.io/badge/Deploy-Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)](https://vercel.com)
+
+</div>
+
+---
+
+## ✨ Features
+
+| | |
+| --- | --- |
+| 🗺️ **2D floor plan** | Drag-and-drop tables and stalls on a 0.25 m snap grid, drawn to the real building dimensions (courtyard 25.13 × 13.43 m, from drawing A-03). |
+| 🧊 **Live 3D view** | A Three.js model of the courtyard, hallway, columns and facade. Camera presets: *All*, *Court*, *Hall*, *Top*, *Eye-level* and *Mine*. |
+| 🪑 **Table & stall types** | Small, medium and large tables plus 2×2, 3×2 and 3×3 m canopy stalls. You can edit every size. |
+| 🔢 **Auto-numbering** | Spaces are numbered by zone, for example `C01–C14` in the courtyard and `H01–H22` down the hallway. |
+| 🧑‍🤝‍🧑 **Vendor assignment** | Assign spaces to vendors, colour-code them and see the total footprint for each vendor. |
+| 🔗 **Private vendor links** | Each vendor gets a `/stall/<token>` page that highlights only their tables in 3D. |
+| 🔐 **Admin protection** | The planner and API sit behind HTTP Basic auth. Vendor pages are public but `noindex`. |
+| ☁️ **Cloud saved** | Layouts are stored in MongoDB Atlas and can also be encoded into self-contained share links. |
+
+---
+
+## 🚀 Quick start
 
 ```bash
+# 1. Install dependencies
 npm install
+
+# 2. Configure environment
 cp .env.example .env.local   # fill in MONGODB_URI; ADMIN_PASSWORD is optional locally
-npm run dev                  # http://localhost:3000 → /courtyard
+
+# 3. Run
+npm run dev                  # → http://localhost:3000/courtyard
 ```
 
-## Deploy to Vercel
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Start the dev server |
+| `npm run build` | Production build |
+| `npm start` | Serve the production build |
+| `npm run typecheck` | Type-check with `tsc --noEmit` |
 
-1. Push this folder to a GitHub repo. `.gitignore` keeps `.env*`, `node_modules`
-   and `.next` out of it — check `git status` before your first commit.
-2. In Vercel, **Add New → Project**, import the repo. Framework preset: Next.js,
-   no build settings to change.
-3. Under **Settings → Environment Variables** add:
+> Requires **Node.js ≥ 18.18**.
 
-   | Name | Value |
-   | --- | --- |
-   | `MONGODB_URI` | your Atlas connection string |
-   | `MONGODB_DB` | `sallyan-market` (optional, that is the default) |
-   | `NEXT_PUBLIC_SITE_URL` | your domain, e.g. `https://courtyard.example.com`, no trailing slash |
-   | `ADMIN_USER` | login name for the planner (defaults to `admin`) |
-   | `ADMIN_PASSWORD` | a long random password — **required**; without it `/courtyard` returns 503 |
+---
 
-4. In MongoDB Atlas → **Network Access**, allow `0.0.0.0/0`. Vercel functions
-   do not have fixed IP addresses, so an IP allow-list will block them.
-5. Deploy. Add your domain under **Settings → Domains**, and redeploy after
-   changing `NEXT_PUBLIC_SITE_URL` — it is baked in at build time.
+## 🔧 Environment variables
 
-`/courtyard` and `/api/courtyard/*` ask for the admin login. Vendor links
-(`/stall/<token>`) stay public, are `noindex`, and `robots.txt` disallows everything.
-Vendor links are built from `NEXT_PUBLIC_SITE_URL`; if it is unset they use the
-Vercel production domain, and locally the address you opened the page on.
+| Name | Required | Description |
+| --- | :---: | --- |
+| `MONGODB_URI` | ✅ | MongoDB Atlas connection string |
+| `MONGODB_DB` | | Database name (default: `sallyan-market`) |
+| `NEXT_PUBLIC_SITE_URL` | | Public site URL used to build vendor links, with no trailing slash |
+| `ADMIN_USER` | | Admin login name (default: `admin`) |
+| `ADMIN_PASSWORD` | ✅ in prod | Admin password. Without it, `/courtyard` returns **503** in production |
 
-## Files
+> ⚠️ Never commit `.env` files. `.gitignore` already excludes them, and only `.env.example` is tracked.
 
-```
-src/lib/courtyard/
-  types.ts        Layout, Unit, Vendor, Zone — the shared vocabulary
-  constants.ts    table sizes, palette, default dimensions off DWG A-03
-  geometry.ts     zones, bounds, clamping, numbering, stats, auto-arrange   (pure)
-  codec.ts        compact layout encoding + URL-fragment-safe escaping      (pure)
-  seed.ts         a plausible starting arrangement                          (pure)
-  store.ts        Mongo read/write + vendor-token lookup                    (server)
-src/lib/mongoose.ts            cached connection (dev reloads leak sockets otherwise)
-src/models/CourtyardLayout.ts  Mongoose schema
-src/components/courtyard/
-  useCourtyardLayout.ts   reducer: every edit is one action
-  PlanCanvas.tsx          2D editable plan (canvas)
-  Scene3D.tsx             Three.js view
-  VendorView.tsx          read-only vendor view
-  CourtyardPlanner.tsx    admin shell
-  courtyard.module.css
-src/app/
-  courtyard-labels.css          global, because Scene3D creates labels imperatively
-  courtyard/page.tsx            admin (server) -> CourtyardAdmin (client)
-  courtyard/CourtyardAdmin.tsx  dynamic import with ssr:false + save handler
-  stall/[token]/page.tsx        vendor link, resolved server-side
-  stall/[token]/StallView.tsx
-  api/courtyard/layout/route.ts GET + PUT
-```
+---
 
-Everything under `lib/courtyard` except `store.ts` is pure and framework-free, so it
-runs in the browser, on the server and in tests. That split is the main reason to port
-rather than paste: the rules about what a legal layout is now live in one place.
-
-## Install
-
-```bash
-npm i three mongoose
-npm i -D @types/three
-```
-
-`.env.local`:
+## 📁 Project structure
 
 ```
-MONGODB_URI=mongodb+srv://...
+src/
+├── app/
+│   ├── courtyard/          # 🔐 Admin planner page
+│   ├── stall/[token]/      # 🔗 Public vendor view
+│   ├── api/courtyard/      # REST endpoint for saving and loading layouts
+│   └── robots.ts           # Disallows all crawlers
+├── components/courtyard/
+│   ├── CourtyardPlanner.tsx  # Main planner UI
+│   ├── PlanCanvas.tsx        # 2D drag-and-drop floor plan
+│   ├── Scene3D.tsx           # Three.js 3D scene
+│   └── VendorView.tsx        # Vendor-facing highlight view
+├── lib/courtyard/
+│   ├── geometry.ts         # Zones, numbering, collision and layout math
+│   ├── codec.ts            # Compact URL-safe layout encoding
+│   ├── constants.ts        # Building dimensions and table types
+│   └── seed.ts             # Default seeded layout
+├── models/                 # Mongoose schemas
+└── middleware.ts           # HTTP Basic auth for admin routes
 ```
 
-Copy `src/` into your project. If you don't use the `@/*` path alias, adjust the
-imports or add to `tsconfig.json`:
+---
 
-```json
-{ "compilerOptions": { "paths": { "@/*": ["./src/*"] } } }
-```
+## ☁️ Deploy to Vercel
 
-## The one thing that will bite you
+1. **Import** this repo in Vercel (**Add New → Project**). The framework preset is Next.js and the build settings need no changes.
+2. **Add environment variables** under **Settings → Environment Variables** (see the table above).
+3. **MongoDB Atlas → Network Access**: allow `0.0.0.0/0`, because Vercel functions have no fixed IP addresses.
+4. **Deploy**, then add your domain under **Settings → Domains**.
+   Redeploy after you change `NEXT_PUBLIC_SITE_URL`, because it is baked in at build time.
 
-Three.js reads `window` at module scope, so the planner **cannot be server-rendered**:
+---
 
-```tsx
-const CourtyardPlanner = dynamic(
-  () => import('@/components/courtyard/CourtyardPlanner'),
-  { ssr: false },
-);
-```
+## 🔒 Access model
 
-`CourtyardAdmin.tsx` and `StallView.tsx` already do this. Import `Scene3D` directly
-from a server component and you get `ReferenceError: window is not defined` at build.
+| Route | Access |
+| --- | --- |
+| `/courtyard` | 🔐 Admin login |
+| `/api/courtyard/*` | 🔐 Admin login |
+| `/stall/<token>` | 🌐 Public, `noindex` |
+| `robots.txt` | Disallows everything |
 
-## Vendor links
+---
 
-In the artifact the whole layout rode in the URL fragment because there was no
-backend. Here there is one, so a vendor link is `/stall/<token>`:
+<div align="center">
 
-- each vendor gets a random token when the layout is saved;
-- tokens survive re-saves, so links already sent keep working;
-- the layout is fetched server-side, so a vendor always sees the current arrangement;
-- a vendor cannot reach another vendor's view by editing the URL.
+Made with ❤️ for **Sallyan House**
 
-`codec.ts` keeps the self-contained encoding anyway. It's useful for seeding, for
-tests, and if you ever want a link that works with no database at all.
-
-## Still to wire up
-
-- **Admin auth is HTTP Basic** (`src/middleware.ts`). Enough for one admin; swap in
-  a real session if more people need their own logins.
-- **Vendor references are array indices.** Fine inside one document, but if you later
-  split vendors into their own collection, change `Unit.vendor` to an ObjectId — the
-  reducer's `removeVendor` case is the only place that re-indexes.
-
-## Hallway width
-
-`DEFAULT_HALL.w = 3.5` m is an estimate from the photographed drawing, not a measured
-figure. It lives in the layout, not in the code, so the admin can correct it in the
-Spaces panel — but the default is a guess and the corridor's usefulness is sensitive
-to it (at 3.5 m two rows of 1.8 × 0.9 tables leave 1.35 m of walkway; at 3.0 m they
-leave 0.85 m and it stops working).
+</div>
